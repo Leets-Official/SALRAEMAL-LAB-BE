@@ -1,18 +1,10 @@
 ---
 name: Bug report
-about: Create a report to help us improve
+about: 백엔드 API 또는 서버 동작 문제를 제보합니다.
 title: "[FIX] "
-labels: ''
+labels: "\U0001F41E Fix"
 assignees: ''
 
----
-
----
-name: '버그 제보'
-about: 'API나 서버의 동작이 예상과 다를 때 사용'
-title: '[FIX] '
-labels: ''
-assignees: ''
 ---
 
 ## 발생한 문제

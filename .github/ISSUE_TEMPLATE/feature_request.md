@@ -1,18 +1,10 @@
 ---
 name: Feature request
-about: Suggest an idea for this project
+about: 새로운 백엔드 기능 또는 API 작업을 제안합니다.
 title: "[FEAT] "
-labels: ''
+labels: "✨ Feat"
 assignees: ''
 
----
-
----
-name: '기능 추가'
-about: '새로운 백엔드 기능이나 API를 제안할 때 사용'
-title: '[FEAT] '
-labels: ''
-assignees: ''
 ---
 
 ## 작업 목적

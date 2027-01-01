@@ -1,18 +1,10 @@
 ---
 name: Custom issue template
-about: Describe this issue template's purpose here.
+about: 설정, 문서, 리팩터링, 기타 백엔드 유지보수 작업을 제안합니다.
 title: "[CHORE] "
 labels: ''
 assignees: ''
 
----
-
----
-name: '설정 · 문서 · 리팩터링'
-about: '초기 세팅, 문서 변경, 코드 정리, 테스트와 자동화 작업에 사용'
-title: '[CHORE] '
-labels: ''
-assignees: ''
 ---
 
 <!-- 문서 작업은 [docs], 리팩터링은 [refactor], 테스트는 [test] 등으로 제목 앞부분을 바꿔 주세요. -->
