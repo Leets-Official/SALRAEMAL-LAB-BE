@@ -1,0 +1,38 @@
+name: Assign PR author and reviewers
+
+on:
+  pull_request_target:
+    types: [opened, ready_for_review]
+
+permissions:
+  pull-requests: write
+  issues: write
+
+jobs:
+  assign:
+    if: github.event.pull_request.user.type == 'User'
+    runs-on: ubuntu-latest
+    steps:
+      # Only use event metadata. Never run code from the PR.
+      - uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        env:
+          REVIEWERS: ${{ vars.BE_REVIEWERS || 'hdg0116,j2nnif2r,dydwjdgus,yeji-dev25' }}
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const author = pr.user.login;
+            if (context.payload.action === 'opened' && !pr.assignees.some(user => user.login === author)) {
+              await github.rest.issues.addAssignees({
+                ...context.repo, issue_number: pr.number, assignees: [author]
+              });
+            }
+            if (pr.draft) return;
+
+            const skip = new Set([author.toLowerCase(), ...pr.requested_reviewers.map(user => user.login.toLowerCase())]);
+            const reviewers = [...new Set(process.env.REVIEWERS.toLowerCase().split(/[,\s]+/))]
+              .filter(login => login && !skip.has(login));
+            if (reviewers.length) {
+              await github.rest.pulls.requestReviewers({
+                ...context.repo, pull_number: pr.number, reviewers
+              });
+            }
