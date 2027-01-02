@@ -1,0 +1,13 @@
+{
+  "feat": "✨ Feat",
+  "fix": "🐞 Fix",
+  "refactor": "🔨 Refactor",
+  "deploy": "🌏 Deploy",
+  "test": "✅ Test",
+  "docs": "📃 Docs",
+  "chore": "⚙ Chore",
+  "name": "🏷️ Name",
+  "file": "📂 File",
+  "remove": "🗑️ Remove",
+  "comment": "💬 Comment"
+}
