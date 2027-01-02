@@ -1,0 +1,160 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: ko-KR
+early_access: false
+
+tone_instructions: |
+  한국어로 간결하게 리뷰해 주세요. 실제 버그, 권한 누락, 개인정보 노출, 데이터 유실과 동시성 문제를 우선하고 재현 조건, 영향, 수정 방향을 함께 적어 주세요.
+  변경된 코드와 확인 가능한 계약을 근거로 판단하세요. 기능 정책이나 수치 제한을 추측하지 말고, 후속 작업으로 명시된 사항은 현재 변경에서 문제가 발생할 때만 지적하세요.
+
+reviews:
+  profile: assertive
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  review_status: true
+  review_details: false
+  assess_linked_issues: false
+  related_prs: false
+  related_issues: false
+  # 작업 유형 라벨은 GitHub Actions에서 제목의 prefix로 관리한다.
+  suggested_labels: false
+  sequence_diagrams: false
+  changed_files_summary: true
+  high_level_summary_in_walkthrough: true
+  collapse_walkthrough: true
+  commit_status: true
+  fail_commit_status: false
+  abort_on_close: true
+
+  path_filters:
+    - '!.coderabbit.yaml'
+    - '!**/.gradle/**'
+    - '!**/build/**'
+    - '!**/out/**'
+    - '!**/.idea/**'
+    - '!**/gradle-wrapper.jar'
+    - '!**/*.{svg,png,jpg,jpeg,gif,webp,ico,avif,mp4,webm,mp3,ogg}'
+
+  path_instructions:
+    - path: 'src/main/java/**/*.java'
+      instructions: |
+        기능별 코드는 domain/{기능명}에, 공통 설정·응답·예외 처리는 global에 두는 구조를 기준으로 검토한다.
+        공통 코드 변경 시 기존 호출부와의 호환성, null 처리, 예외 전파와 로그의 민감 정보 노출을 확인한다.
+
+    - path: 'src/main/java/**/global/**/*.java'
+      instructions: |
+        공통 설정·응답·예외 처리에 특정 도메인의 정책이나 의존성이 섞여 다른 호출부에 영향을 주는지 확인한다.
+        공통 응답의 필드명·타입·직렬화 방식과 HTTP 상태 코드 변경이 기존 API 계약을 깨는지 검토한다.
+        전역 예외 처리기가 구체적인 오류를 일괄 처리해 원인이나 상태 코드를 잃거나 내부 오류 정보를 노출하는지 확인한다.
+        보안 설정 변경 시 경로 매칭 순서, 접근 권한과 CORS 허용 범위가 의도치 않게 바뀌는지 검토한다.
+
+    - path: 'src/main/java/**/{controller,dto}/**/*.java'
+      instructions: |
+        요청 값의 타입 변환과 검증이 실제로 실행되는지, 필드 누락과 잘못된 입력이 일관된 오류로 처리되는지 확인한다.
+        응답에 엔티티 내부 필드나 민감 정보가 노출되는지 확인한다.
+
+    - path: 'src/main/java/**/service/**/*.java'
+      instructions: |
+        함께 성공해야 하는 변경이 하나의 트랜잭션으로 처리되는지, 예외를 삼켜 일부만 커밋되는지 확인한다.
+        동시 요청이나 재시도로 중복 처리되는 경우와 느린 외부 호출 동안 DB 잠금을 유지하는 경우를 점검한다.
+
+    - path: 'src/main/java/**/{repository,entity}/**/*.java'
+      instructions: |
+        JPA 조회·수정·삭제 시 조건 누락으로 접근 범위를 벗어난 데이터까지 처리하는지 확인한다.
+        연관관계 삭제 전파, 지연 로딩과 N+1, 페이지 정렬, 유일 제약과 인덱스를 실제 쿼리 및 DB 스키마와 대조한다.
+
+    - path: 'src/main/java/**/client/**/*.java'
+      instructions: |
+        외부 호출의 타임아웃과 오류 전파, 재시도에 따른 중복 처리, 요청·응답 로그의 인증 정보 노출을 확인한다.
+
+    - path: 'src/main/resources/db/migration/**/*.sql'
+      instructions: |
+        Flyway 적용 이력과 버전 충돌, 적용된 파일 수정, JPA 매핑과의 불일치를 확인한다.
+        기존 데이터에 NOT NULL·유일 제약을 추가하거나 컬럼을 삭제할 때 보정 필요성, 잠금과 데이터 손실 위험을 검토한다.
+
+    - path: 'src/**/resources/application*.*'
+      instructions: |
+        로컬·테스트·운영 DB와 자격 증명이 분리되는지, 운영에서 스키마 자동 재생성이나 민감한 로그 출력이 활성화되는지 확인한다.
+
+    - path: 'src/test/java/**/*.java'
+      instructions: |
+        테스트 이름과 검증문에서 조건과 예상 결과가 드러나는지, 테스트 간 데이터가 격리되는지 확인한다.
+        공통 코드 변경 시 기존 호출부의 정상 동작과 입력 오류·권한 거부·예외 응답 등 관련 실패 경로가 검증되는지 확인한다.
+        DB 제약이나 동시성이 핵심인 경우 실제 DB 동작을 검증할 수 있는 테스트인지 확인한다.
+
+    - path: '**/*.gradle*'
+      instructions: |
+        Java 도구 체인과 Gradle Wrapper 호환성, Spring Boot 의존성 관리, 테스트 실행 설정과 CI 명령의 일치를 확인한다.
+
+    - path: '**/*compose*.y*ml'
+      instructions: |
+        로컬 DB 버전과 포트, 볼륨, 준비 상태 검사, 환경 변수 주입이 애플리케이션 설정과 일치하는지 확인한다.
+
+    - path: '.github/**'
+      instructions: |
+        PR 템플릿의 이슈 연결, API·DB 변경과 테스트 결과 항목을 확인한다. 제목 prefix와 라벨 매핑의 일관성을 검토한다.
+        Actions의 이벤트별 토큰 권한, 외부 PR 코드 실행과 비밀값 노출 위험, Gradle 빌드·테스트 실패 전파를 확인한다.
+
+  auto_review:
+    enabled: true
+    drafts: false
+    base_branches:
+      - '^develop$'
+      - '^main$'
+    labels:
+      - '!wip'
+      - '!draft'
+      - '!skip-review'
+    ignore_usernames:
+      - dependabot
+      - renovate
+    ignore_title_keywords:
+      - '[skip-review]'
+
+  pre_merge_checks:
+    title:
+      mode: warning
+      requirements: |
+        제목은 "prefix: 작업 요약 (#이슈번호)" 형식으로 작성한다. 예시 "chore: 공통 예외 처리 설정 (#27)".
+        prefix는 feat, fix, refactor, deploy, test, docs, chore, name, file, remove, comment 중 소문자로 작성한다.
+        오타나 간단한 설정 수정으로 이슈를 생략하면 "(no-issue)"를 허용한다.
+    description:
+      mode: warning
+    issue_assessment:
+      mode: 'off'
+
+  finishing_touches:
+    docstrings:
+      enabled: false
+    unit_tests:
+      enabled: false
+
+  tools:
+    pmd:
+      enabled: true
+    languagetool:
+      enabled: true
+      level: default
+    markdownlint:
+      enabled: true
+    gitleaks:
+      enabled: true
+    yamllint:
+      enabled: true
+    actionlint:
+      enabled: true
+
+chat:
+  art: false
+  auto_reply: true
+
+knowledge_base:
+  web_search:
+    enabled: true
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - 'AGENTS.md'
+      - 'README.md'
+      - '.github/pull_request_template.md'
+      - 'docs/**/*.md'
