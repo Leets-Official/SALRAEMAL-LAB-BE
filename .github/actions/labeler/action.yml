@@ -1,0 +1,41 @@
+name: Issue and PR labeler
+description: Sync the work type label with the title prefix
+
+inputs:
+  github-token:
+    description: Repository token
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+      with:
+        github-token: ${{ inputs.github-token }}
+        script: |
+          const fs = require('node:fs');
+          // JSON is a YAML subset. Keep the mapping readable without installing a parser.
+          const labels = JSON.parse(fs.readFileSync('.github/labeler.yml', 'utf8'));
+          const { issues } = github.rest;
+          const repo = context.repo;
+          const target = { ...repo, issue_number: context.issue.number };
+          const { data: item } = await issues.get(target);
+          const prefix = item.title.trim().match(/^\[([a-z]+)\]|^([a-z]+):/i);
+          const type = (prefix?.[1] ?? prefix?.[2])?.toLowerCase();
+          if (!Object.hasOwn(labels, type)) {
+            core.info('No recognized prefix. Keeping existing labels.');
+            return;
+          }
+
+          const name = labels[type];
+          const current = item.labels.map(label => label.name);
+          if (!current.includes(name)) {
+            await issues.addLabels({ ...target, labels: [name] });
+          }
+
+          // Keep manually added labels such as 🌏 Deploy.
+          for (const old of current) {
+            if (old !== name && old !== labels.deploy && Object.values(labels).includes(old)) {
+              await issues.removeLabel({ ...target, name: old });
+            }
+          }
